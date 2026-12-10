@@ -17,7 +17,13 @@ FetchContent_Declare(
         GIT_TAG 3.0.0
 )
 
-FetchContent_MakeAvailable(fmt SFML)
+FetchContent_Declare(
+        glm
+        GIT_REPOSITORY https://github.com/g-truc/glm.git
+        GIT_TAG 1.0.1
+)
+
+FetchContent_MakeAvailable(fmt SFML glm)
 
 find_package(OpenGL REQUIRED)
 
@@ -27,4 +33,4 @@ add_executable(cpp main.cpp glad/src/glad.c
 
 target_include_directories(cpp PRIVATE glad/include)
 
-target_link_libraries(cpp PRIVATE fmt::fmt SFML::Window OpenGL::GL)
+target_link_libraries(cpp PRIVATE fmt::fmt SFML::Window OpenGL::GL glm::glm)
