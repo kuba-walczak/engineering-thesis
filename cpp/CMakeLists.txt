@@ -21,7 +21,9 @@ FetchContent_MakeAvailable(fmt SFML)
 
 find_package(OpenGL REQUIRED)
 
-add_executable(cpp main.cpp glad/src/glad.c)
+add_executable(cpp main.cpp glad/src/glad.c
+        ShaderProgram.cpp
+        ShaderProgram.h)
 
 target_include_directories(cpp PRIVATE glad/include)
 
