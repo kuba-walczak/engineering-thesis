@@ -1,7 +1,7 @@
 #version 460 core
-in vec3 bColor;
+in float vertex;
 out vec4 FragColor;
 
 void main() {
-    FragColor = vec4(bColor, 1.0);
+    FragColor = vec4(vertex / 8.0, vertex / 8.0, vertex / 8.0, 1.0);
 }

@@ -1,10 +1,10 @@
 #include "ShaderProgram.h"
 #include <glad/glad.h>
-
 #include <string>
 #include <fstream>
 #include <sstream>
 #include <fmt/base.h>
+#include <glm/gtc/type_ptr.hpp>
 
 ShaderProgram::ShaderProgram(const char *vertexShaderPath, const char* fragmentShaderPath) {
     const std::string vertexShaderCode = ReadShaderFile(vertexShaderPath);
@@ -40,6 +40,9 @@ void ShaderProgram::Delete() const {
     glDeleteProgram(shaderProgramId);
 }
 
+void ShaderProgram::SetTransform(const std::string &variable, glm::mat4 matrix) const {
+    glUniformMatrix4fv(glGetUniformLocation(shaderProgramId, variable.c_str()), 1, GL_FALSE, glm::value_ptr(matrix));
+}
 
 std::string ShaderProgram::ReadShaderFile(const char *path) {
     try {

@@ -29,7 +29,12 @@ find_package(OpenGL REQUIRED)
 
 add_executable(cpp main.cpp glad/src/glad.c
         ShaderProgram.cpp
-        ShaderProgram.h)
+        ShaderProgram.h
+        Cube.cpp
+        Cube.h
+        Camera.cpp
+        Camera.h
+        enums/CameraMovement.h)
 
 target_include_directories(cpp PRIVATE glad/include)
 

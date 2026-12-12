@@ -1,70 +1,83 @@
 #include <glad/glad.h>
 #include <SFML/Window.hpp>
 #include <fmt/base.h>
-
 #include "ShaderProgram.h"
+#include <SFML/System/Clock.hpp>
+
+#include "Cube.h"
+#include <random>
+
+#include "Camera.h"
 
 auto main() -> int {
-
-    auto window = sf::Window(sf::VideoMode({1920, 1080}), "OpenGL", sf::Style::Default, sf::State::Windowed);
+    sf::Window window = sf::Window(sf::VideoMode({1920, 1080}), "OpenGL", sf::Style::Default, sf::State::Windowed);
+    window.setMouseCursorVisible(false);
+    window.setMouseCursorGrabbed(true);
 
     if (!window.setActive(true))
     {
         fmt::print("Failed to activate OpenGL context");
         return -1;
     }
-
     if (!gladLoadGLLoader((GLADloadproc)sf::Context::getFunction))
     {
         fmt::print("Failed to initialize GLAD");
         return -1;
     }
 
-    const ShaderProgram shaderProgram("..\\vertexShader.vert", "..\\fragmentShader.frag");
+    glEnable(GL_DEPTH_TEST);
 
-    const float vertices[] = {-0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f};
+    sf::Clock clock;
+    Camera camera(glm::vec3(0.0f, 0.0f, 0.0f));
 
-    unsigned int VBO;
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    std::mt19937 rng{ std::random_device{}() };
+    std::uniform_real_distribution<float> pos(-10.0f, 10.0f);
 
-    unsigned int VAO;
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3* sizeof(float)));
-    glEnableVertexAttribArray(1);
+    std::vector<Cube> cubes;
+    cubes.reserve(100);
+    for (int i = 0; i < 100; ++i) {
+        cubes.emplace_back(glm::vec3(pos(rng), pos(rng), pos(rng)));
+    }
+
+    float deltaTime;
 
     while (window.isOpen()) {
 
-        while (const auto event = window.pollEvent()) {
+        deltaTime = clock.restart().asSeconds();
+
+        while (const std::optional<sf::Event> event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
-            else if (const auto* resized = event->getIf<sf::Event::Resized>()) {
-                glViewport(0, 0, resized->size.x, resized->size.y);
-            }
-            else if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
+            else if (const sf::Event::KeyPressed* key = event->getIf<sf::Event::KeyPressed>()) {
                 if (key->code == sf::Keyboard::Key::Escape) {
                     window.close();
                 }
             }
+            else if (const sf::Event::Resized* resized = event->getIf<sf::Event::Resized>()) {
+                glViewport(0, 0, resized->size.x, resized->size.y);
+            }
+            else if (const sf::Event::MouseMovedRaw* mouse = event->getIf<sf::Event::MouseMovedRaw>()) {
+                camera.ProcessMouse(mouse);
+            }
         }
 
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) camera.ProcessKeyboard(CameraMovement::FORWARD, deltaTime);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) camera.ProcessKeyboard(CameraMovement::BACKWARD, deltaTime);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) camera.ProcessKeyboard(CameraMovement::LEFT, deltaTime);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) camera.ProcessKeyboard(CameraMovement::RIGHT, deltaTime);
 
-        shaderProgram.Use();
-        glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        for (Cube& c : cubes) {
+            c.SetView(camera.GetViewMatrix());
+            c.Draw();
+        }
 
         window.display();
 
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    shaderProgram.Delete();
+    for (Cube& c : cubes) c.Delete();
 }
